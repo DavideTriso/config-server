@@ -1,4 +1,4 @@
-import { ValidationError } from 'apollo-server-core';
+import ValidationError from '../../../src/model/validators/errors/ValidationError';
 import TokenValidator from '../../../src/model/validators/TokenValidator';
 
 describe('TokenValidator', () => {

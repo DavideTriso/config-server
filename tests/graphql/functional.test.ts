@@ -10,6 +10,7 @@ import DatabaseConnection from '../../src/database/DatabaseConnection';
 describe('GraphQL API Functional Tests', () => {
     let server: ApolloServer<ResolverContextInterface>;
     let authorizationToken: string;
+    const originalAppSecret = process.env.APP_SECRET;
 
     beforeAll(async () => {
         // Set up APP_SECRET for HMAC validation
@@ -28,6 +29,7 @@ describe('GraphQL API Functional Tests', () => {
 
     afterAll(async () => {
         await DatabaseConnection.getInstance().disconnect();
+        process.env.APP_SECRET = originalAppSecret;
     });
 
     beforeEach(async () => {
@@ -38,6 +40,21 @@ describe('GraphQL API Functional Tests', () => {
         // Create a valid token for authenticated requests
         const tokenResult = await TokenModel.create({ name: 'test-token' }, true);
         authorizationToken = tokenResult.authorizationToken;
+    });
+
+    describe('Query: health', () => {
+        it('should return OK without an authorization token', async () => {
+            const response = await server.executeOperation(
+                { query: '{ health }' },
+                { contextValue: contextMiddleware({ headers: {} }) }
+            );
+
+            expect(response.body.kind).toBe('single');
+            if (response.body.kind === 'single') {
+                expect(response.body.singleResult.errors).toBeUndefined();
+                expect(response.body.singleResult.data?.health).toBe('OK');
+            }
+        });
     });
 
     describe('Query: configurations', () => {
@@ -630,6 +647,46 @@ describe('GraphQL API Functional Tests', () => {
                 expect(response.body.singleResult.errors?.[0].message).toContain('Unauthorized');
                 expect(response.body.singleResult.errors?.[0].extensions?.code).toBe('UNAUTHORIZED');
             }
+        });
+
+        it('should fail with INVALID_INPUT for an invalid key', async () => {
+            const mutation = `
+                mutation UpsertConfiguration($key: String!, $userId: ID!, $value: JSON!) {
+                    upsertConfiguration(key: $key, userId: $userId, value: $value) {
+                        key
+                        value
+                    }
+                }
+            `;
+
+            const response = await server.executeOperation(
+                {
+                    query: mutation,
+                    variables: {
+                        key: 'invalid key!',
+                        userId: 'user123',
+                        value: { mode: 'dark' },
+                    },
+                },
+                {
+                    contextValue: contextMiddleware({
+                        headers: { authorization: `Bearer ${authorizationToken}` },
+                    } as any),
+                }
+            );
+
+            expect(response.body.kind).toBe('single');
+            if (response.body.kind === 'single') {
+                expect(response.body.singleResult.errors).toBeDefined();
+                expect(response.body.singleResult.errors?.[0].extensions?.code).toBe('INVALID_INPUT');
+                expect(response.body.singleResult.errors?.[0].extensions?.httpCode).toBe('400');
+            }
+
+            const configs = await ConfigurationModel.findByUserIdAndKeys(
+                { userId: 'user123' },
+                false
+            );
+            expect(configs).toHaveLength(0);
         });
 
         it('should fail with invalid authorization token', async () => {

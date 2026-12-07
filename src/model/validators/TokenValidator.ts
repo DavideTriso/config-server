@@ -1,4 +1,4 @@
-import { ValidationError } from 'apollo-server-core';
+import ValidationError from './errors/ValidationError';
 import { z } from 'zod';
 
 

@@ -10,6 +10,9 @@ const resolvers = {
     JSON: GraphQLJSON,
 
     Query: {
+        health() {
+            return 'OK';
+        },
         async configurations(
             _parent: unknown,
             args: ConfigurationsResolverArgsInterface,

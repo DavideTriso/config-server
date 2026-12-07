@@ -2,20 +2,23 @@ import TokenModel from '../../src/model/TokenModel';
 import DatabaseTokenModel from '../../src/database/TokenModel';
 import UnauthorizedError from '../../src/model/errors/UnauthorizedError';
 import InternalServerError from '../../src/model/errors/InternalServerError';
-import { ValidationError } from 'apollo-server-core';
+import ValidationError from '../../src/model/validators/errors/ValidationError';
 import DuplicateEntryError from '../../src/model/errors/DuplicaException';
 import bcrypt from 'bcrypt';
 import DatabaseConnection from '../../src/database/DatabaseConnection';
 
 describe('TokenModel', () => {
+    const originalAppSecret = process.env.APP_SECRET;
 
     beforeAll(async () => {
+        process.env.APP_SECRET = 'test-secret-key-for-token-model';
         await DatabaseConnection.enableTestMemoryServer();
         await DatabaseConnection.getInstance().connect();
     });
 
     afterAll(async () => {
         await DatabaseConnection.getInstance().disconnect();
+        process.env.APP_SECRET = originalAppSecret;
     });
 
     beforeEach(async () => {

@@ -1,4 +1,4 @@
-import { gql } from 'apollo-server-core';
+import gql from 'graphql-tag';
 
 const typeDefs = gql`
   scalar JSON
@@ -12,6 +12,7 @@ const typeDefs = gql`
   }
 
   type Query {
+    health: String!
     configurations(userId: ID!, keys: [String!]): [Configuration!]!
   }
 

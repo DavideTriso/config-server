@@ -5,7 +5,7 @@ import DatabaseConfigurationModel from '../../src/database/ConfigurationModel';
 import DatabaseTokenModel from '../../src/database/TokenModel';
 import UnauthorizedError from '../../src/model/errors/UnauthorizedError';
 import Users from '../../src/model/constants/Users';
-import { ValidationError } from 'apollo-server-core';
+import ValidationError from '../../src/model/validators/errors/ValidationError';
 
 describe('ConfigurationModel', () => {
     let validAuthToken: string;
